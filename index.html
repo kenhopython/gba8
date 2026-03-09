@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>透析理財 - Financial Analytics</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    overflow:hidden;
+    width:100vw;height:100vh;
+    background:#050510;
+    font-family:'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
+    cursor:default;
+    user-select:none;
+  }
+
+  /* ---- animated gradient bg ---- */
+  .bg-gradient{
+    position:fixed;inset:0;z-index:0;
+    background:
+      radial-gradient(ellipse 900px 600px at 20% 30%, rgba(180,0,40,.18) 0%, transparent 70%),
+      radial-gradient(ellipse 800px 500px at 80% 70%, rgba(180,0,40,.15) 0%, transparent 70%),
+      radial-gradient(ellipse 600px 400px at 50% 50%, rgba(0,80,200,.10) 0%, transparent 70%),
+      linear-gradient(160deg,#060618 0%,#0a0a30 40%,#0d0826 70%,#060618 100%);
+    animation:bgPulse 8s ease-in-out infinite alternate;
+  }
+  @keyframes bgPulse{
+    0%{filter:brightness(1)}
+    100%{filter:brightness(1.15)}
+  }
+
+  /* ---- grid ---- */
+  .grid{
+    position:fixed;inset:0;z-index:1;
+    background-image:
+      linear-gradient(rgba(0,200,255,.04) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(0,200,255,.04) 1px,transparent 1px);
+    background-size:60px 60px;
+    mask-image:radial-gradient(ellipse 70% 60% at 50% 50%,black 30%,transparent 100%);
+  }
+
+  /* ---- scan line ---- */
+  .scanline{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,200,255,.008) 2px,
+      rgba(0,200,255,.008) 4px
+    );
+  }
+
+  /* ---- center text ---- */
+  .center-wrap{
+    position:absolute;top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;z-index:20;
+  }
+
+  .title-cn{
+    font-size:clamp(3rem,8vw,6.5rem);
+    font-weight:900;
+    letter-spacing:.25em;
+    color:#fff;
+    text-shadow:
+      0 0 30px rgba(0,180,255,.5),
+      0 0 60px rgba(0,120,255,.25),
+      0 2px 4px rgba(0,0,0,.6);
+    opacity:0;
+    animation:bounceUp .9s cubic-bezier(.22,1,.36,1) .2s forwards;
+  }
+
+  .title-line{
+    width:0;height:2px;margin:18px auto 16px;
+    background:linear-gradient(90deg,transparent,rgba(0,200,255,.7),transparent);
+    animation:lineExpand .6s ease .8s forwards;
+    border-radius:2px;
+  }
+  @keyframes lineExpand{to{width:80%}}
+
+  .title-en{
+    font-size:clamp(1rem,2.5vw,1.8rem);
+    font-weight:300;
+    letter-spacing:.45em;
+    color:rgba(0,210,255,.75);
+    text-shadow:0 0 20px rgba(0,180,255,.3);
+    opacity:0;
+    animation:bounceUp .9s cubic-bezier(.22,1,.36,1) .55s forwards;
+  }
+
+  .tagline{
+    margin-top:28px;
+    font-size:clamp(.75rem,1.4vw,1rem);
+    letter-spacing:.3em;
+    color:rgba(255,255,255,.25);
+    opacity:0;
+    animation:fadeIn 1s ease 1.3s forwards;
+  }
+  @keyframes fadeIn{to{opacity:1}}
+
+  @keyframes bounceUp{
+    0%  {opacity:0;transform:translateY(90px) scale(.92)}
+    55% {opacity:1;transform:translateY(-18px) scale(1.02)}
+    75% {transform:translateY(8px) scale(.99)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+
+  /* ---- money ---- */
+  .money{
+    position:absolute;
+    pointer-events:none;
+    z-index:8;
+    will-change:transform;
+    filter:drop-shadow(0 0 6px rgba(255,200,0,.35));
+  }
+  .money.gold{color:#ffd700}
+  .money.red{color:#ff3b3b}
+  .money.green{color:#00e676}
+
+  /* ---- cursor glow ---- */
+  .cursor-glow{
+    position:fixed;
+    width:260px;height:260px;
+    border-radius:50%;
+    pointer-events:none;
+    background:radial-gradient(circle,rgba(255,200,0,.06) 0%,transparent 70%);
+    transform:translate(-50%,-50%);
+    z-index:6;
+    transition:left .15s ease-out,top .15s ease-out;
+  }
+
+  /* ---- corner decorations ---- */
+  .corner{
+    position:fixed;z-index:15;pointer-events:none;
+    width:60px;height:60px;
+  }
+  .corner::before,.corner::after{
+    content:'';position:absolute;
+    background:rgba(0,200,255,.25);
+  }
+  .corner-tl{top:24px;left:24px}
+  .corner-tl::before{width:30px;height:2px;top:0;left:0}
+  .corner-tl::after{width:2px;height:30px;top:0;left:0}
+  .corner-tr{top:24px;right:24px}
+  .corner-tr::before{width:30px;height:2px;top:0;right:0}
+  .corner-tr::after{width:2px;height:30px;top:0;right:0}
+  .corner-bl{bottom:24px;left:24px}
+  .corner-bl::before{width:30px;height:2px;bottom:0;left:0}
+  .corner-bl::after{width:2px;height:30px;bottom:0;left:0}
+  .corner-br{bottom:24px;right:24px}
+  .corner-br::before{width:30px;height:2px;bottom:0;right:0}
+  .corner-br::after{width:2px;height:30px;bottom:0;right:0}
+
+  /* ✅ 登入/註冊 按鈕樣式 */
+  .abc{
+    position:fixed;
+    top:40px;
+    right:60px;
+    z-index:100;
+    display:inline-block;
+    padding:10px 28px;
+    font-size:1rem;
+    letter-spacing:.15em;
+    color:#fff;
+    text-decoration:none;
+    border:1px solid rgba(0,200,255,.45);
+    border-radius:6px;
+    background:rgba(0,120,255,.08);
+    backdrop-filter:blur(8px);
+    cursor:pointer;
+    pointer-events:auto;
+    transition:all .3s ease;
+    text-shadow:0 0(12px rgba(0,180,255,.4));
+    box-shadow:0 0 15px rgba(0,120,255,.1);
+    opacity:0;
+    animation:fadeIn .8s ease 1s forwards;
+  }
+  .abc:hover{
+    background:rgba(0,150,255,.2);
+    border-color:rgba(0,200,255,.8);
+    box-shadow:0 0 25px rgba(0,150,255,.3);
+    transform:translateY(-2px);
+    color:#7df;
+  }
+
+  /* =======================================
+     ✅ 新增：跑馬燈與說明文字樣式
+     ======================================= */
+  .bottom-ticker {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 40px;
+    background: rgba(0, 20, 40, 0.6);
+    border-top: 1px solid rgba(0, 200, 255, 0.2);
+    backdrop-filter: blur(10px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .ticker-content {
+    white-space: nowrap;
+    display: inline-block;
+    padding-left: 100%;
+    animation: tickerLoop 25s linear infinite;
+    color: rgba(0, 210, 255, 0.8);
+    font-size: 0.9rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  @keyframes tickerLoop {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-100%, 0, 0); }
+  }
+
+  .ticker-item {
+    display: inline-block;
+    margin-right: 100px;
+  }
+
+  .side-info {
+    position: fixed;
+    left: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    color: rgba(255, 255, 255, 0.15);
+    font-size: 0.75rem;
+    letter-spacing: 0.5em;
+    z-index: 10;
+    border-right: 1px solid rgba(0, 200, 255, 0.1);
+    padding-right: 10px;
+    pointer-events: none;
+    animation: fadeIn 2s ease 2s forwards;
+    opacity: 0;
+  }
+
+  .highlight-blue { color: rgba(0, 200, 255, 0.6); }
+    /* ... 原有的樣式保持不變 ... */
+
+  /* ✅ 優化後的跑馬燈容器 */
+  .bottom-ticker {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 46px; /* 稍微加高一點更有質感 */
+    background: rgba(0, 15, 30, 0.7);
+    border-top: 1px solid rgba(0, 200, 255, 0.3);
+    backdrop-filter: blur(12px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .ticker-wrapper {
+    display: flex;
+    white-space: nowrap;
+    animation: tickerLoop 40s linear infinite; /* 調整秒數可改變速度，數字越大越慢 */
+  }
+
+  .ticker-item {
+    display: flex;
+    align-items: center;
+    padding-right: 150px; /* 這裡增加段落之間的距離 */
+    color: rgba(0, 210, 255, 0.8);
+    font-size: 0.95rem;
+    letter-spacing: 0.25em;
+  }
+
+  /* 讓文字中的重點更亮一點 */
+  .highlight-blue {
+    color: #00e5ff;
+    font-weight: bold;
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+    margin: 0 8px;
+  }
+
+  @keyframes tickerLoop {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); } /* 滾動到一半時無縫接軌 */
+  }
+
+</style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+<div class="grid"></div>
+<div class="scanline"></div>
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div class="side-info">
+  SYSTEM STATUS: <span class="highlight-blue">ACTIVE</span> // SIMULATION MODE: <span class="highlight-blue">REAL-TIME</span>
+</div>
+
+<div class="bottom-ticker">
+  <div class="bottom-ticker">
+  <div class="ticker-wrapper">
+    <div class="ticker-item">
+      本網站提供 <span class="highlight-blue">逼真的股市線圖</span> 和 <span class="highlight-blue">虛擬資金</span> 的畫面，模擬真實股市波動。
+      讓用戶體驗虧損與獲利，用戶可用虛擬資金練習投資，學習風險管理。
+    </div>
+    <div class="ticker-item">
+      本網站提供 <span class="highlight-blue">逼真的股市線圖</span> 和 <span class="highlight-blue">虛擬資金</span> 的畫面，模擬真實股市波動。
+      讓用戶體驗虧損與獲利，用戶可用虛擬資金練習投資，學習風險管理。
+    </div>
+  </div>
+</div>
+</div>
+
+<a href="http://192.168.8.83:5000" class="abc" target="_blank">登入 / 註冊</a>
+
+<div class="center-wrap">
+  <div class="title-cn">透析理財</div>
+  <div class="title-line"></div>
+  <div class="title-en">FINANCIAL ANALYTICS</div>
+</div>
+
+<canvas id="techCanvas" style="position:fixed;inset:0;z-index:2;pointer-events:none"></canvas>
+
+<script>
+// (原有的 JavaScript 程式碼保持不變...)
+const MONEY_COUNT   = 70;
+const ATTRACT_RANGE = 280;
+const ATTRACT_FORCE = 0.045;
+const SYMBOLS = ['$','¥','€','£','₿','💰','💵','💴','💎','🪙','💲','💶','💷'];
+const COLORS  = ['gold','red','green'];
+
+let mx = innerWidth/2, my = innerHeight/2;
+let W = innerWidth, H = innerHeight;
+const items = [];
+
+const frag = document.createDocumentFragment();
+for(let i=0;i<MONEY_COUNT;i++){
+  const el = document.createElement('div');
+  el.className = 'money ' + COLORS[i%COLORS.length];
+  el.textContent = SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)];
+  const sz = 14 + Math.random()*22;
+  el.style.fontSize = sz+'px';
+  el.style.opacity  = (.25 + Math.random()*.55).toFixed(2);
+  frag.appendChild(el);
+  items.push({
+    el,
+    x: Math.random()*W,
+    y: Math.random()*H,
+    vx:(Math.random()-.5)*.4,
+    vy:(Math.random()-.5)*.4,
+    baseSpeed:.15+Math.random()*.35,
+    angle:Math.random()*Math.PI*2,
+    aSpd:(.005+Math.random()*.015)*(Math.random()>.5?1:-1),
+    size:sz
+  });
+}
+document.body.appendChild(frag);
+
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+window.addEventListener('resize',()=>{W=innerWidth;H=innerHeight;setupCanvas()});
+
+const glow = document.getElementById('cursorGlow');
+const cvs = document.getElementById('techCanvas');
+const ctx = cvs.getContext('2d');
+const dots = [];
+const DOT_COUNT = 60;
+
+function setupCanvas(){
+  cvs.width=W; cvs.height=H;
+  dots.length=0;
+  for(let i=0;i<DOT_COUNT;i++){
+    dots.push({
+      x:Math.random()*W, y:Math.random()*H,
+      vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3,
+      r:1+Math.random()*1.5
+    });
+  }
+}
+setupCanvas();
+
+function drawTech(){
+  ctx.clearRect(0,0,W,H);
+  for(const d of dots){
+    d.x+=d.vx; d.y+=d.vy;
+    if(d.x<0)d.x=W; if(d.x>W)d.x=0;
+    if(d.y<0)d.y=H; if(d.y>H)d.y=0;
+    ctx.beginPath();
+    ctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,180,255,.35)';
+    ctx.fill();
+  }
+  for(let i=0;i<dots.length;i++){
+    for(let j=i+1;j<dots.length;j++){
+      const dx=dots[i].x-dots[j].x, dy=dots[i].y-dots[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<160){
+        ctx.beginPath();
+        ctx.moveTo(dots[i].x,dots[i].y);
+        ctx.lineTo(dots[j].x,dots[j].y);
+        ctx.strokeStyle=`rgba(0,180,255,${(.12*(1-dist/160)).toFixed(3)})`;
+        ctx.lineWidth=.6;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function loop(){
+  glow.style.left=mx+'px';
+  glow.style.top=my+'px';
+
+  for(const it of items){
+    it.angle+=it.aSpd;
+    it.x+=Math.cos(it.angle)*it.baseSpeed + it.vx;
+    it.y+=Math.sin(it.angle)*it.baseSpeed + it.vy;
+
+    const dx=mx-it.x, dy=my-it.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<ATTRACT_RANGE && dist>1){
+      const f=ATTRACT_FORCE*(1-dist/ATTRACT_RANGE);
+      it.x+=dx/dist * f * dist * .12;
+      it.y+=dy/dist * f * dist * .12;
+    }
+
+    if(it.x<-60)it.x=W+50;
+    if(it.x>W+60)it.x=-50;
+    if(it.y<-60)it.y=H+50;
+    if(it.y>H+60)it.y=-50;
+
+    const rot=Math.sin(it.angle*1.8)*25;
+    const sc=1+Math.sin(it.angle*.7)*.08;
+    it.el.style.transform=`translate(${it.x}px,${it.y}px) rotate(${rot}deg) scale(${sc})`;
+  }
+
+  drawTech();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
